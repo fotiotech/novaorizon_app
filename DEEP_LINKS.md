@@ -1,78 +1,98 @@
 # Native content links (deep links)
 
-The customer app opens storefront content links natively. Deployment today:
-the API runs on **Railway**, the storefront/admin on **Vercel** — no Docker,
-ECS or ECR involved.
+The customer app opens storefront content links natively. The API runs on
+**Railway**, the storefront/admin on **Vercel** — no Docker/ECS anywhere.
 
 ## The short version
 
-There are two different kinds of links:
-
-1. **Custom scheme — `novaorizon://...`** (works today, no setup).
-   Only links that explicitly use this scheme open the app. Normal website
-   links do not.
-
+1. **Custom scheme — `novaorizon://...`** — works today, no setup. Only links
+   that explicitly use this scheme open the app.
 2. **HTTPS links — `https://novaorizon.com/products/...`** (App Links /
-   Universal Links).
-   These are what customers share from the website, WhatsApp, email, etc.
-   For the phone to open the app instead of the browser, the app must *prove*
-   it owns the domain. It does that by reading two small public files from the
-   website:
+   Universal Links) — normal website links open the app instead of the browser.
+   The phone proves ownership of the domain by downloading two public files
+   from the Vercel-hosted storefront:
 
-   | Platform | File on the website | What it contains |
-   |---|---|---|
-   | Android | `https://novaorizon.com/.well-known/assetlinks.json` | app package id + SHA-256 fingerprint of the Android **signing certificate** |
-   | iOS | `https://novaorizon.com/.well-known/apple-app-site-association` | Apple **Team ID** + iOS bundle id |
+| Platform | File served at | Contains |
+|---|---|---|
+| Android | `https://novaorizon.com/.well-known/assetlinks.json` | app package id + SHA‑256 of the Android **signing certificate** |
+| iOS | `https://novaorizon.com/.well-known/apple-app-site-association` | Apple **Team ID** + bundle id |
 
-   That is the entire “finish HTTPS deep links” task — it is **release setup,
-   not app code**. The app code and the web routes are already done.
+That is everything “finish HTTPS deep links” means. The app code, routes and
+server resolver are already done.
 
-## Why it is not finished yet
+## Current status (this workspace)
 
-The verification files must contain real values that only release setup can
-produce:
+- ✅ Release signing key created: `app/android/app/release-keystore.jks` +
+  `app/android/key.properties` (both gitignored — **back them up**; the
+  passwords live in `key.properties`).
+- ✅ Android verification file generated from that key:
+  `client/public/.well-known/assetlinks.json`
+  (SHA‑256 `C2:0B:1E:9F:DF:11:13:07:A8:23:20:8D:CD:6E:87:9E:CF:DB:AE:7F:BF:4D:5D:1A:0E:2F:BE:6F:5A:9A:A2:E4`).
+- ⏳ Remaining: deploy the client on Vercel, and add the Apple Team ID to
+  generate `apple-app-site-association` (iOS Universal Links).
 
-- **Android**: the SHA-256 of the *release* signing keystore (not the debug
-  keystore).
-- **iOS**: your Apple Developer Team ID, and the **Associated Domains**
-  capability enabled for the app id in Xcode.
+> If you enable **Play App Signing** (recommended), Google re-signs the app:
+> add the *app signing key* SHA‑256 from Play Console → Setup → App integrity
+> to the same `assetlinks.json` later. Multiple fingerprints are allowed.
 
-So the remaining steps need the release signing key and the Apple Developer
-account. Once you have them, it is one command + a Vercel deploy.
+## Where the two values come from
 
-## Generate the files
+### Android SHA‑256 — yes, from the command line (after the keystore exists)
+
+The fingerprint belongs to the **release signing keystore**. The project had no
+release keystore, so release builds were temporarily signed with the debug key.
+Create the release key once:
 
 ```powershell
-# Android fingerprint (run where the release keystore is)
-keytool -list -v -keystore release.keystore -alias <alias> | Select-String SHA256
+powershell -ExecutionPolicy Bypass -File scripts/create-android-signing.ps1
+```
 
-# Generate both files (Vercel will serve them from client/public)
+It creates `app/android/app/release-keystore.jks` + `app/android/key.properties`
+(both gitignored), configures the release build, and prints the SHA‑256.
+Back both files up — losing the keystore means you cannot update the app on
+Google Play (enable Play App Signing as a safety net).
+
+If the keystore already exists somewhere, read the fingerprint directly:
+
+```powershell
+keytool -list -v -keystore <path-to-release.jks> -alias <alias> | Select-String SHA256
+```
+
+### Apple Team ID — no, not from code/command line
+
+The Team ID only exists in your **Apple Developer account**
+(developer.apple.com → Account → Membership → Team ID), or in Xcode once you are
+signed in (Signing & Capabilities → Team). It is not stored in this repo — the
+iOS project currently has no `DEVELOPMENT_TEAM` and no Associated Domains
+entitlement. You need a paid Apple Developer account to create it.
+
+## Generate and deploy the files
+
+Once you have one or both values, generate the files (partial generation is
+supported):
+
+```powershell
+# Android only (works as soon as the keystore exists)
+node scripts/generate-deep-link-files.mjs --android-sha256 "AA:BB:...:FF"
+
+# Full setup
 node scripts/generate-deep-link-files.mjs `
-  --android-sha256 "AA:BB:CC:...:FF" `
+  --android-sha256 "AA:BB:...:FF" `
   --apple-team-id "A1B2C3D4E5"
 ```
 
-This writes:
-
-- `client/public/.well-known/assetlinks.json`
-- `client/public/.well-known/apple-app-site-association`
-
-Commit them and deploy the client to Vercel. `client/next.config.mjs` already
-serves the extensionless Apple file as `application/json`, which Apple requires.
-The server on Railway is not involved.
+The files land in `client/public/.well-known/`; `client/next.config.mjs` serves
+the extensionless Apple file as `application/json` (required by Apple). Commit
+and deploy the client on Vercel — Railway is not involved.
 
 ### iOS extra step
 
-In Xcode → Runner target → Signing & Capabilities, add **Associated Domains**
-and include:
+In Xcode → Runner target → Signing & Capabilities, add **Associated Domains**:
 
 ```
 applinks:novaorizon.com
 applinks:www.novaorizon.com
 ```
-
-The custom `novaorizon://` scheme is already registered in
-`ios/Runner/Info.plist`.
 
 ## Verify
 
@@ -80,38 +100,26 @@ The custom `novaorizon://` scheme is already registered in
 # Android: files fetched + filters approved (after deploy)
 adb shell pm get-app-links com.novaorizon.novaorizon
 
-# Android: open a normal website link on the device — it should open the app
+# Android: a normal website link should open the app
 adb shell am start -a android.intent.action.VIEW -d "https://novaorizon.com/products/<slug>/<id>"
 
-# Custom scheme (works without any of the above)
+# Custom scheme (works without the files)
 adb shell am start -a android.intent.action.VIEW -d "novaorizon://products/<slug>/<id>"
 ```
 
-If the HTTPS link still opens the browser on Android, check:
-
-1. `assetlinks.json` is reachable at the exact URL (200, JSON).
-2. The fingerprint belongs to the cert that signed the *installed* build.
-3. The installed build was installed after the site was deployed (Android
-   re-verifies periodically; `adb shell pm verify-app-links --re-verify com.novaorizon.novaorizon`
-   forces a retry).
+If the HTTPS link opens the browser on Android: confirm the JSON is reachable,
+the fingerprint matches the cert that signed the installed build, and force a
+retry with `adb shell pm verify-app-links --re-verify com.novaorizon.novaorizon`.
 
 ## What is already implemented
 
-- **App resolver**: `app/lib/navigation/content_navigator.dart` resolves links
-  through `GET /api/catalog/resolve-link` and opens native screens; it also has
-  an offline fallback for id-based links.
-- **App listener**: `app/lib/services/deep_links.dart` handles cold-start and
-  running-app links (custom scheme + https).
-- **Android**: intent filters for `novaorizon://` and App Links for
-  `/products`, `/category`, `/collections`, `/brands`, `/promotions`, `/pages`,
-  `/stores` on `novaorizon.com`/`www.novaorizon.com`.
-- **iOS**: `novaorizon` URL scheme registered.
-- **Server**: canonical link parser (`server/utils/content-links.ts`) + resolver.
-- **Web**: `/brands`, `/promotions/[id]`, `/pages/[slug]` render every content
-  type the storefront can emit; legacy `/brandStore?brandId=` redirects to
-  `/brands/<id>`.
+- App: `app/lib/services/deep_links.dart`, `app/lib/navigation/content_navigator.dart`
+  (resolver + offline fallback), Android intent filters, iOS `novaorizon` scheme.
+- Server: canonical parser (`server/utils/content-links.ts`) + resolver endpoint.
+- Web: `/brands`, `/promotions/[id]`, `/pages/[slug]`, legacy `/brandStore` redirect.
+- Account links: `/reset-password?token=…` and `/verify?token=…` open native screens.
 
-## Supported content routes
+## Supported routes
 
 ```
 /products/<slug>/<id>
@@ -121,11 +129,6 @@ If the HTTPS link still opens the browser on Android, check:
 /promotions/<id>            (or /promotions/<name-slug>)
 /pages/<slug>
 /stores/<slug>
-```
-
-Account links also open natively (from password-reset / verify emails):
-
-```
 /reset-password?token=<token>
 /verify?token=<token>
 ```
