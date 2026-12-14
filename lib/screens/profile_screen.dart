@@ -6,6 +6,7 @@ import "package:url_launcher/url_launcher.dart";
 
 import "../auth_scope.dart";
 import "../config.dart";
+import "../i18n/i18n.dart";
 import "../services/api_client.dart";
 import "../services/app_settings.dart";
 import "login_screen.dart";
@@ -88,6 +89,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _openWeb(String path) async {
     final base = AppConfig.webBaseUrl.replaceAll(RegExp(r"/+$"), "");
     final uri = Uri.tryParse("$base$path");
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _openSellerOnboarding() async {
+    final base = AppConfig.adminBaseUrl.replaceAll(RegExp(r"/+$"), "");
+    final uri = Uri.tryParse("$base/seller/apply");
     if (uri == null) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
@@ -304,6 +312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final preferences = _profile["preferences"] is Map
         ? Map<String, dynamic>.from(_profile["preferences"] as Map)
         : <String, dynamic>{};
+    final locale = normalizeLocale(preferences["language"]?.toString());
     final hasName = name.trim().split(RegExp(r"\s+")).length >= 2;
     final hasPhone = phoneLabel.trim().isNotEmpty;
     final hasAvatar = image != null && image.trim().isNotEmpty;
@@ -512,6 +521,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: "Change password",
                   subtitle: "Update the password used to sign in",
                   onTap: _openChangePassword,
+                ),
+                _ProfileActionRow(
+                  icon: Icons.storefront_outlined,
+                  title: tr(locale, "seller.cta"),
+                  subtitle: tr(locale, "seller.ctaSubtitle"),
+                  onTap: _openSellerOnboarding,
                 ),
                 _ProfileActionRow(
                   icon: Icons.tune_rounded,

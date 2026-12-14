@@ -11,6 +11,12 @@ class AppConfig {
     defaultValue: "https://novaorizon.com",
   );
 
+  /// Seller workspace / onboarding host.
+  static const String adminBaseUrl = String.fromEnvironment(
+    "ADMIN_BASE_URL",
+    defaultValue: "https://admin.novaorizon.com",
+  );
+
   /// Keep checkout on COD until online payments are enabled for the web app
   /// and configured for storefront orders.
   static const bool onlinePaymentsEnabled = bool.fromEnvironment(
