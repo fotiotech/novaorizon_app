@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 
+import "../cart_scope.dart";
 import "../services/api_client.dart";
 import "product_detail_screen.dart";
 
@@ -47,6 +48,54 @@ class _WishlistScreenState extends State<WishlistScreen> {
     }
   }
 
+  Future<void> _remove(Map<String, dynamic> product) async {
+    final id = product["_id"]?.toString() ?? "";
+    if (id.isEmpty) return;
+    try {
+      await widget.api.delete("/api/wishlist/${Uri.encodeComponent(id)}");
+      if (!mounted) return;
+      setState(() {
+        _items.removeWhere(
+          (item) =>
+              (item["product"] is Map
+                  ? (item["product"] as Map)["_id"]?.toString()
+                  : null) ==
+              id,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Removed from your wishlist.")),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  Future<void> _addToCart(Map<String, dynamic> product) async {
+    final id = product["_id"]?.toString() ?? "";
+    if (id.isEmpty) return;
+    try {
+      await CartScope.of(context).add(productId: id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Added to cart.")),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Could not add to cart: $error")));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -76,7 +125,11 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   if (product is! Map<String, dynamic>) {
                     return const SizedBox.shrink();
                   }
-                  return _WishlistCard(product: product);
+                  return _WishlistCard(
+                    product: product,
+                    onRemove: () => _remove(product),
+                    onAddToCart: () => _addToCart(product),
+                  );
                 },
               ),
             ),
@@ -85,8 +138,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
 }
 
 class _WishlistCard extends StatelessWidget {
-  const _WishlistCard({required this.product});
+  const _WishlistCard({
+    required this.product,
+    required this.onRemove,
+    required this.onAddToCart,
+  });
   final Map<String, dynamic> product;
+  final VoidCallback onRemove;
+  final VoidCallback onAddToCart;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +198,28 @@ class _WishlistCard extends StatelessWidget {
           Text(
             _price(_num(product["price"])),
             style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              IconButton(
+                tooltip: "Remove from wishlist",
+                visualDensity: VisualDensity.compact,
+                onPressed: onRemove,
+                icon: const Icon(Icons.favorite_rounded, size: 20),
+              ),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: onAddToCart,
+                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
+                  label: const Text("Add", style: TextStyle(fontSize: 12)),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 34),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

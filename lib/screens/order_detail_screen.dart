@@ -26,6 +26,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
   bool _loading = true;
   bool _refreshing = false;
   bool _openingPayment = false;
+  bool _loadingInvoice = false;
   bool _submittingCancellation = false;
   bool _submittingReturn = false;
   bool _paymentLaunched = false;
@@ -189,6 +190,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                   _itemsCard(context, order),
                   const SizedBox(height: 12),
                   _totalsCard(context, order),
+                  if (const {"paid", "refunded"}.contains(
+                    order["paymentStatus"]?.toString(),
+                  )) ...[
+                    const SizedBox(height: 12),
+                    _invoiceCard(context),
+                  ],
                   if (_events(order["statusHistory"]).isNotEmpty) ...[
                     const SizedBox(height: 12),
                     _historyCard(context, order["statusHistory"]),
@@ -200,6 +207,56 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                 ],
               ),
             ),
+    );
+  }
+
+  Future<void> _openInvoice() async {
+    if (_loadingInvoice) return;
+    setState(() => _loadingInvoice = true);
+    try {
+      final raw = await widget.api.get(
+        "/api/checkout/orders/${Uri.encodeComponent(widget.orderNumber)}/invoice",
+      );
+      if (!mounted) return;
+      final invoice = raw is Map<String, dynamic>
+          ? raw
+          : <String, dynamic>{};
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => _InvoiceSheet(invoice: invoice),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Could not open the invoice.")),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingInvoice = false);
+    }
+  }
+
+  Widget _invoiceCard(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.description_outlined),
+        title: const Text("Invoice"),
+        subtitle: const Text("View the invoice for this order."),
+        trailing: _loadingInvoice
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.chevron_right_rounded),
+        onTap: _loadingInvoice ? null : _openInvoice,
+      ),
     );
   }
 
@@ -1332,3 +1389,104 @@ String _operatorName(String code) => _mobileMoneyOperators.firstWhere(
   (operator) => operator["code"] == code,
   orElse: () => const {"label": "Mobile money"},
 )["label"]!;
+
+class _InvoiceSheet extends StatelessWidget {
+  const _InvoiceSheet({required this.invoice});
+
+  final Map<String, dynamic> invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    final products = invoice["products"] is List
+        ? (invoice["products"] as List).whereType<Map>().toList()
+        : const <Map>[];
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) => ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "Invoice ${invoice["invoiceNumber"] ?? ""}",
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          Text("Order ${invoice["orderNumber"] ?? ""}"),
+          const SizedBox(height: 12),
+          if (invoice["issuedAt"] != null) Text("Issued ${_invoiceDate(invoice["issuedAt"])}"),
+          const Divider(height: 28),
+          for (final product in products)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text("${product["quantity"] ?? 1} x ${product["name"] ?? "Item"}"),
+                  ),
+                  Text(_price(_num(product["price"]) * _num(product["quantity"]))),
+                ],
+              ),
+            ),
+          const Divider(height: 28),
+          _InvoiceRow("Subtotal", _price(_num(invoice["subtotal"]))),
+          _InvoiceRow("Tax", _price(_num(invoice["tax"]))),
+          _InvoiceRow("Shipping", _price(_num(invoice["shippingCost"]))),
+          _InvoiceRow("Discount", "-${_price(_num(invoice["discount"]))}"),
+          _InvoiceRow("Total", _price(_num(invoice["total"])), bold: true),
+          if ((invoice["paymentMethod"] ?? "").toString().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text("Payment method: ${invoice["paymentMethod"]}"),
+          ],
+          if ((invoice["email"] ?? "").toString().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text("Billed to: ${invoice["email"]}"),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InvoiceRow extends StatelessWidget {
+  const _InvoiceRow(this.label, this.value, {this.bold = false});
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = bold
+        ? const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)
+        : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
+      ),
+    );
+  }
+}
+
+String _invoiceDate(dynamic value) {
+  final parsed = value is DateTime ? value : DateTime.tryParse(value?.toString() ?? "");
+  if (parsed == null) return "";
+  final local = parsed.toLocal();
+  return "${local.day.toString().padLeft(2, "0")}/"
+      "${local.month.toString().padLeft(2, "0")}/${local.year}";
+}

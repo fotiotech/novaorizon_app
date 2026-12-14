@@ -250,6 +250,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
+  Future<void> _openChangePassword() => showDialog<void>(
+    context: context,
+    builder: (_) => const _ChangePasswordDialog(),
+  );
+
   Future<void> _openRecords(String title, String path) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -501,6 +506,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   subtitle: "Name, photo and contact details",
                   onTap: () =>
                       _openEditor({..._profile, "name": name, "email": email}),
+                ),
+                _ProfileActionRow(
+                  icon: Icons.lock_outline_rounded,
+                  title: "Change password",
+                  subtitle: "Update the password used to sign in",
+                  onTap: _openChangePassword,
                 ),
                 _ProfileActionRow(
                   icon: Icons.tune_rounded,
@@ -1489,6 +1500,8 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
   bool _uploadingImage = false;
   bool _saving = false;
   String? _error;
+  DateTime? _dateOfBirth;
+  String? _gender;
 
   @override
   void initState() {
@@ -1502,6 +1515,16 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
       text: phone["countryCode"]?.toString() ?? "+237",
     );
     _phone = TextEditingController(text: phone["number"]?.toString());
+    final rawBirthday = widget.profile["dateOfBirth"];
+    _dateOfBirth = rawBirthday is DateTime
+        ? rawBirthday
+        : DateTime.tryParse(rawBirthday?.toString() ?? "");
+    final rawGender = widget.profile["gender"]?.toString();
+    _gender = const ["male", "female", "other", "prefer_not_to_say"].contains(
+      rawGender,
+    )
+        ? rawGender
+        : null;
   }
 
   @override
@@ -1532,6 +1555,8 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
             : _countryCode.text.trim(),
         "number": _phone.text.trim().isEmpty ? null : _phone.text.trim(),
       },
+      "dateOfBirth": _dateOfBirth?.toIso8601String(),
+      "gender": _gender,
     });
     if (!mounted) return;
     if (error != null) {
@@ -1719,6 +1744,56 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
                   labelText: "Phone number",
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _dateOfBirth ?? DateTime(now.year - 20),
+                          firstDate: DateTime(1900),
+                          lastDate: now,
+                        );
+                        if (picked != null) {
+                          setState(() => _dateOfBirth = picked);
+                        }
+                      },
+                icon: const Icon(Icons.cake_outlined, size: 18),
+                label: Text(
+                  _dateOfBirth == null
+                      ? "Date of birth"
+                      : "${_dateOfBirth!.day.toString().padLeft(2, "0")}/"
+                            "${_dateOfBirth!.month.toString().padLeft(2, "0")}/"
+                            "${_dateOfBirth!.year}",
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _gender,
+                decoration: const InputDecoration(labelText: "Gender"),
+                items: const [
+                  DropdownMenuItem(value: "male", child: Text("Male")),
+                  DropdownMenuItem(value: "female", child: Text("Female")),
+                  DropdownMenuItem(value: "other", child: Text("Other")),
+                  DropdownMenuItem(
+                    value: "prefer_not_to_say",
+                    child: Text("Prefer not to say"),
+                  ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _gender = value),
               ),
             ),
           ],
@@ -2199,4 +2274,123 @@ String _format(dynamic value) {
       ? value
       : num.tryParse(value?.toString() ?? "") ?? 0;
   return "${amount.round()} F";
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final current = _current.text;
+    final next = _next.text;
+    if (current.isEmpty) {
+      setState(() => _error = "Enter your current password.");
+      return;
+    }
+    if (next.length < 8) {
+      setState(() => _error = "The new password must be at least 8 characters.");
+      return;
+    }
+    if (next != _confirm.text) {
+      setState(() => _error = "The new passwords do not match.");
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await AuthScope.of(context).api.post(
+        "/api/auth/change-password",
+        body: {"currentPassword": current, "newPassword": next},
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Password updated.")),
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = "Could not change the password.");
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("Change password"),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _current,
+              obscureText: true,
+              autofillHints: const [AutofillHints.password],
+              decoration: const InputDecoration(labelText: "Current password"),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _next,
+              obscureText: true,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: const InputDecoration(labelText: "New password"),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Confirm new password",
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text("Cancel"),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text("Update"),
+        ),
+      ],
+    );
+  }
 }

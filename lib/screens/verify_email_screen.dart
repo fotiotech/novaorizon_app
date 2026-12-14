@@ -14,6 +14,7 @@ class VerifyEmailScreen extends StatefulWidget {
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   bool _loading = false;
+  bool _resending = false;
   bool _verified = false;
   String? _localError;
 
@@ -41,6 +42,30 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       _loading = false;
       _verified = ok;
     });
+  }
+
+  Future<void> _resend() async {
+    final auth = AuthScope.of(context);
+    final email = auth.user?.email.trim() ?? "";
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Sign in to resend the verification email.")),
+      );
+      return;
+    }
+    setState(() => _resending = true);
+    final ok = await auth.resendVerificationEmail(email);
+    if (!mounted) return;
+    setState(() => _resending = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? "Verification email sent to $email."
+              : auth.error ?? "Could not resend the verification email.",
+        ),
+      ),
+    );
   }
 
   @override
@@ -102,6 +127,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       FilledButton(
                         onPressed: _verify,
                         child: const Text("Try again"),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: _resending ? null : _resend,
+                        child: Text(
+                          _resending
+                              ? "Sending…"
+                              : "Resend verification email",
+                        ),
                       ),
                       const SizedBox(height: 8),
                       TextButton(

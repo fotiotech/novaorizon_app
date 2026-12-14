@@ -22,6 +22,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
   String? _error;
   bool _loading = true;
   bool _loadingProducts = false;
+  String _productSort = "featured";
+  bool _inStockOnly = false;
 
   Map<String, Map<String, dynamic>> get _byId => {
     for (final category in _categories) category["_id"].toString(): category,
@@ -163,6 +165,84 @@ class _CategoryScreenState extends State<CategoryScreen> {
     });
   }
 
+  List<Map<String, dynamic>> get _visibleProducts {
+    final rows = _products.where((product) {
+      if (!_inStockOnly) return true;
+      return _stockOf(product) > 0;
+    }).toList();
+    switch (_productSort) {
+      case "price_asc":
+        rows.sort((a, b) => _priceOf(a).compareTo(_priceOf(b)));
+      case "price_desc":
+        rows.sort((a, b) => _priceOf(b).compareTo(_priceOf(a)));
+      case "name":
+        rows.sort(
+          (a, b) => (a["name"]?.toString() ?? "").toLowerCase().compareTo(
+            (b["name"]?.toString() ?? "").toLowerCase(),
+          ),
+        );
+    }
+    return rows;
+  }
+
+  num _priceOf(Map<String, dynamic> product) {
+    final value = product["price"];
+    if (value is num) return value;
+    return num.tryParse(value?.toString() ?? "") ?? 0;
+  }
+
+  int _stockOf(Map<String, dynamic> product) {
+    for (final key in const ["quantity", "stock", "availableQuantity"]) {
+      final value = product[key];
+      if (value is num) return value.toInt();
+      final parsed = int.tryParse(value?.toString() ?? "");
+      if (parsed != null) return parsed;
+    }
+    final offers = product["offers"];
+    if (offers is List) {
+      var total = 0;
+      for (final offer in offers) {
+        if (offer is Map && offer["quantity"] is num) {
+          total += (offer["quantity"] as num).toInt();
+        }
+      }
+      return total;
+    }
+    return 0;
+  }
+
+  Widget _productControls(BuildContext context) {
+    return Row(
+      children: [
+        DropdownButton<String>(
+          value: _productSort,
+          underline: const SizedBox.shrink(),
+          items: const [
+            DropdownMenuItem(value: "featured", child: Text("Featured")),
+            DropdownMenuItem(
+              value: "price_asc",
+              child: Text("Price: low to high"),
+            ),
+            DropdownMenuItem(
+              value: "price_desc",
+              child: Text("Price: high to low"),
+            ),
+            DropdownMenuItem(value: "name", child: Text("Name A-Z")),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _productSort = value);
+          },
+        ),
+        const Spacer(),
+        FilterChip(
+          label: const Text("In stock"),
+          selected: _inStockOnly,
+          onSelected: (value) => setState(() => _inStockOnly = value),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -262,6 +342,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
             ),
           ),
         ),
+        if (isProductLevel && _products.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            sliver: SliverToBoxAdapter(child: _productControls(context)),
+          ),
         if (!isProductLevel && _visibleCategories.isEmpty)
           const SliverPadding(
             padding: EdgeInsets.all(24),
@@ -297,16 +382,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
             hasScrollBody: false,
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (_products.isEmpty)
+        else if (_visibleProducts.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text("No products in this category.")),
+            child: Center(child: Text("No products match these filters.")),
           )
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
             sliver: SliverGrid.builder(
-              itemCount: _products.length,
+              itemCount: _visibleProducts.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 16,
@@ -314,7 +399,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 childAspectRatio: 0.62,
               ),
               itemBuilder: (context, index) => _CategoryProductCard(
-                product: _products[index],
+                product: _visibleProducts[index],
                 storeId: widget.storeId,
               ),
             ),
