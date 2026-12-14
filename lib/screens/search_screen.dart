@@ -366,6 +366,7 @@ class _SearchScreenState extends State<SearchScreen> {
           "filters": filters,
           "page": _page,
           "size": _pageSize,
+          "locale": ApiClient.defaultLocale,
         },
       );
       final semanticFilters = <String, dynamic>{};
@@ -382,6 +383,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     "query": query,
                     "filters": semanticFilters,
                     "limit": _pageSize,
+                    "locale": ApiClient.defaultLocale,
                   },
                 )
                 .catchError((_) => null)

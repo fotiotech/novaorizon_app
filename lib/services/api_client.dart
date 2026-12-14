@@ -24,6 +24,9 @@ class ApiClient {
   ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
 
   final String baseUrl;
+  /// Active UI language; appended as `locale` to public catalog GETs so the
+  /// API returns localized product content.
+  static String defaultLocale = "en";
   String? _token;
   String? _cartSessionId;
   final http.Client _client = http.Client();
@@ -32,7 +35,14 @@ class ApiClient {
 
   void setCartSession(String? sessionId) => _cartSessionId = sessionId;
 
-  Future<dynamic> get(String path) => _send("GET", path);
+  Future<dynamic> get(String path) => _send("GET", _localizedPath(path));
+
+  String _localizedPath(String path) {
+    if (!path.startsWith("/api/catalog/")) return path;
+    if (path.contains("locale=")) return path;
+    final separator = path.contains("?") ? "&" : "?";
+    return "$path${separator}locale=$defaultLocale";
+  }
 
   Future<dynamic> post(String path, {Map<String, dynamic>? body}) =>
       _send("POST", path, body: body);

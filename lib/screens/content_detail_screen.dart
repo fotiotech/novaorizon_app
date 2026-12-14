@@ -1,7 +1,9 @@
 import "package:material_ui/material_ui.dart";
 
+import "../i18n/i18n.dart";
 import "../navigation/content_navigator.dart";
 import "../services/api_client.dart";
+import "../services/app_settings.dart";
 
 class ContentDetailScreen extends StatefulWidget {
   const ContentDetailScreen({
@@ -27,11 +29,17 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   List<Map<String, dynamic>> _items = [];
   String? _error;
   bool _loading = true;
+  bool _loadStarted = false;
+  String _locale = "en";
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _locale = normalizeLocale(AppSettingsScope.of(context).language);
+    if (!_loadStarted) {
+      _loadStarted = true;
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -106,7 +114,10 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
           break;
         case "Page":
           raw = await _api.get(
-            "/api/pages/by-slug/${Uri.encodeComponent(widget.identifier)}",
+            _withQuery(
+              "/api/pages/by-slug/${Uri.encodeComponent(widget.identifier)}",
+              {"locale": _locale},
+            ),
           );
           content = raw is Map && raw["page"] is Map
               ? Map<String, dynamic>.from(raw["page"] as Map)

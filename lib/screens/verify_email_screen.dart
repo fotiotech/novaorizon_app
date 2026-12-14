@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 
 /// Confirms an email verification token from the emailed link.
 class VerifyEmailScreen extends StatefulWidget {
@@ -28,7 +30,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final token = widget.token.trim();
     if (token.isEmpty) {
       setState(() {
-        _localError = "This verification link is missing its token.";
+        _localError = tr(normalizeLocale(AppSettingsScope.of(context).language), "app.auth.missingToken");
       });
       return;
     }
@@ -49,7 +51,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final email = auth.user?.email.trim() ?? "";
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Sign in to resend the verification email.")),
+        SnackBar(content: Text(tr(normalizeLocale(AppSettingsScope.of(context).language), "app.auth.signInToResend"))),
       );
       return;
     }
@@ -61,8 +63,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       SnackBar(
         content: Text(
           ok
-              ? "Verification email sent to $email."
-              : auth.error ?? "Could not resend the verification email.",
+              ? tr(
+                  normalizeLocale(AppSettingsScope.of(context).language),
+                  "app.auth.verificationSent",
+                  vars: {"email": email},
+                )
+              : auth.error ??
+                    tr(
+                      normalizeLocale(AppSettingsScope.of(context).language),
+                      "app.auth.couldNotResend",
+                    ),
         ),
       ),
     );
@@ -71,10 +81,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     final error =
         _localError ?? (auth.error?.isNotEmpty == true ? auth.error : null);
     return Scaffold(
-      appBar: AppBar(title: const Text("Verify email")),
+      appBar: AppBar(title: Text(tr(locale, "app.auth.verifyEmailTitle"))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -99,10 +110,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   const SizedBox(height: 16),
                   Text(
                     _loading
-                        ? "Verifying your email…"
+                        ? tr(locale, "app.auth.verifying")
                         : _verified
-                        ? "Email verified"
-                        : "Could not verify your email",
+                        ? tr(locale, "app.auth.emailVerified")
+                        : tr(locale, "app.auth.couldNotVerify"),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w800),
@@ -111,8 +122,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     const SizedBox(height: 10),
                     Text(
                       _verified
-                          ? "Thanks! Your email address is confirmed."
-                          : error ?? "The verification link is invalid or has expired.",
+                          ? tr(locale, "app.auth.confirmed")
+                          : error ?? tr(locale, "app.auth.invalidToken"),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -121,20 +132,20 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         onPressed: () =>
                             Navigator.of(context)
                                 .popUntil((route) => route.isFirst),
-                        child: const Text("Continue"),
+                        child: Text(tr(locale, "common.continue")),
                       )
                     else ...[
                       FilledButton(
                         onPressed: _verify,
-                        child: const Text("Try again"),
+                        child: Text(tr(locale, "app.auth.tryAgain")),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton(
                         onPressed: _resending ? null : _resend,
                         child: Text(
                           _resending
-                              ? "Sending…"
-                              : "Resend verification email",
+                              ? tr(locale, "app.auth.sending")
+                              : tr(locale, "app.auth.resendVerification"),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -142,7 +153,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         onPressed: () =>
                             Navigator.of(context)
                                 .popUntil((route) => route.isFirst),
-                        child: const Text("Back to app"),
+                        child: Text(tr(locale, "app.auth.backToApp")),
                       ),
                     ],
                   ],

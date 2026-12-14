@@ -3,6 +3,8 @@ import "dart:async";
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "../navigation/content_navigator.dart";
 import "../services/api_client.dart";
 import "order_detail_screen.dart";
@@ -112,7 +114,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       setState(() {
         _loading = false;
         _refreshing = false;
-        _error = "Could not load notifications. Check your connection.";
+        _error = tr(_locale, "app.notifications.loadError");
       });
     }
   }
@@ -170,7 +172,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       if (mounted) _showActionError(error.message);
     } catch (_) {
       if (mounted) {
-        _showActionError("Could not mark notifications as read. Try again.");
+        _showActionError(tr(_locale, "app.notifications.markAllError"));
       }
     }
   }
@@ -192,7 +194,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     } on ApiException catch (error) {
       if (mounted) _showActionError(error.message);
     } catch (_) {
-      if (mounted) _showActionError("Could not remove this notification.");
+      if (mounted) _showActionError(tr(_locale, "app.notifications.removeError"));
     }
   }
 
@@ -202,23 +204,26 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     );
   }
 
+  String get _locale => normalizeLocale(AppSettingsScope.of(context).language);
+
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = _locale;
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Notifications"),
+        title: Text(tr(locale, "app.notifications.title")),
         actions: [
           if (auth.isAuthenticated)
             if (_unreadCount > 0)
               IconButton(
-                tooltip: "Mark all as read",
+                tooltip: tr(locale, "app.notifications.markAll"),
                 onPressed: _markAllRead,
                 icon: const Icon(Icons.mark_email_read_outlined),
               ),
           if (auth.isAuthenticated)
             IconButton(
-              tooltip: "Refresh notifications",
+              tooltip: tr(locale, "app.notifications.refresh"),
               onPressed: _refreshing || _loading ? null : () => _load(),
               icon: _refreshing
                   ? const SizedBox(
@@ -241,25 +246,29 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               child: _notifications.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 120),
-                        Icon(
+                      children: [
+                        const SizedBox(height: 120),
+                        const Icon(
                           Icons.notifications_none_rounded,
                           size: 48,
                           color: Color(0xFF7B8795),
                         ),
-                        SizedBox(height: 12),
+                        const SizedBox(height: 12),
                         Center(
                           child: Text(
-                            "You’re all caught up",
-                            style: TextStyle(
+                            tr(locale, "app.notifications.caughtUp"),
+                            style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        SizedBox(height: 6),
-                        Center(child: Text("Order updates will appear here.")),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: Text(
+                            tr(locale, "app.notifications.emptyHint"),
+                          ),
+                        ),
                       ],
                     )
                   : ListView.separated(
@@ -315,6 +324,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             title == null || title.isEmpty
                                 ? _fallbackTitle(
                                     notification["type"]?.toString(),
+                                    _locale,
                                   )
                                 : title,
                             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -336,7 +346,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     if (orderNumber != null && orderNumber.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        "Order #$orderNumber · Tap to view",
+                        tr(
+                          _locale,
+                          "app.notifications.orderTap",
+                          vars: {"order": orderNumber},
+                        ),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -356,7 +370,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 ),
               ),
               IconButton(
-                tooltip: "Delete notification",
+                tooltip: tr(_locale, "app.notifications.deleteTooltip"),
                 onPressed: () => _deleteNotification(notification),
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
@@ -375,11 +389,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         children: [
           const Icon(Icons.notifications_none_rounded, size: 44),
           const SizedBox(height: 12),
-          const Text("Sign in to see your order updates."),
+          Text(tr(_locale, "app.notifications.signInHint")),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: widget.onSignIn,
-            child: const Text("Go to profile"),
+            child: Text(tr(_locale, "app.notifications.goToProfile")),
           ),
         ],
       ),
@@ -397,7 +411,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           FilledButton.icon(
             onPressed: () => _load(),
             icon: const Icon(Icons.refresh),
-            label: const Text("Try again"),
+            label: Text(tr(_locale, "app.notifications.tryAgain")),
           ),
         ],
       ),
@@ -411,10 +425,10 @@ IconData _icon(String? type) => switch (type) {
   _ => Icons.notifications_none_rounded,
 };
 
-String _fallbackTitle(String? type) => switch (type) {
-  "payment" => "Payment update",
-  "order" => "Order update",
-  _ => "Notification",
+String _fallbackTitle(String? type, String locale) => switch (type) {
+  "payment" => tr(locale, "app.notifications.paymentUpdate"),
+  "order" => tr(locale, "app.notifications.orderUpdate"),
+  _ => tr(locale, "app.notifications.generic"),
 };
 
 int _number(dynamic value) =>

@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "forgot_password_screen.dart";
 
 class LoginScreen extends StatefulWidget {
@@ -36,6 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -56,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      "Sign in to continue",
+                      tr(locale, "app.auth.signInToContinue"),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -66,16 +69,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: "Email",
-                        prefixIcon: Icon(Icons.email_outlined),
+                      decoration: InputDecoration(
+                        labelText: tr(locale, "app.auth.email"),
+                        prefixIcon: const Icon(Icons.email_outlined),
                       ),
                       validator: (value) {
                         final email = value?.trim() ?? "";
-                        if (email.isEmpty) return "Email is required";
+                        if (email.isEmpty) return tr(locale, "auth.enterEmail");
                         if (!RegExp(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
                             .hasMatch(email)) {
-                          return "Enter a valid email";
+                          return tr(locale, "auth.enterEmail");
                         }
                         return null;
                       },
@@ -88,9 +91,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: "Password",
+                        labelText: tr(locale, "auth.password"),
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
+                          tooltip: _obscure
+                              ? tr(locale, "auth.showPassword")
+                              : tr(locale, "auth.hidePassword"),
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
                             _obscure
@@ -100,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (value) => (value == null || value.isEmpty)
-                          ? "Password is required"
+                          ? tr(locale, "auth.enterPassword")
                           : null,
                     ),
                     if (auth.error != null) ...[
@@ -121,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text("Sign in"),
+                          : Text(tr(locale, "auth.signIn")),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
@@ -134,11 +140,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                             ),
-                      child: const Text("Forgot password?"),
+                      child: Text(tr(locale, "auth.forgotPassword")),
                     ),
                     TextButton(
                       onPressed: auth.busy ? null : widget.onRegister,
-                      child: const Text("Create an account"),
+                      child: Text(tr(locale, "app.auth.createAccount")),
                     ),
                   ],
                 ),

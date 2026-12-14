@@ -1,11 +1,13 @@
 import "package:material_ui/material_ui.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
+import "api_client.dart";
+
 class AppSettings extends ChangeNotifier {
   static const _languageKey = "novaorizon.settings.language";
   static const _themeKey = "novaorizon.settings.theme";
 
-  static const supportedLanguages = {"en", "fr", "es", "ar", "pt", "sw"};
+  static const supportedLanguages = {"en", "fr"};
   static const supportedThemes = {"light", "dark", "system"};
 
   String language = "en";
@@ -25,6 +27,7 @@ class AppSettings extends ChangeNotifier {
     final storedTheme = preferences.getString(_themeKey);
     if (storedLanguage != null && supportedLanguages.contains(storedLanguage)) {
       language = storedLanguage;
+      ApiClient.defaultLocale = language;
     }
     if (storedTheme != null && supportedThemes.contains(storedTheme)) {
       theme = storedTheme;
@@ -41,6 +44,7 @@ class AppSettings extends ChangeNotifier {
     if (nextLanguage != null && supportedLanguages.contains(nextLanguage)) {
       if (language != nextLanguage) changed = true;
       language = nextLanguage;
+      ApiClient.defaultLocale = language;
       await storage.setString(_languageKey, language);
     }
     if (nextTheme != null && supportedThemes.contains(nextTheme)) {

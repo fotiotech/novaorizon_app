@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../cart_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "cart_screen.dart";
 import "category_screen.dart";
 import "home_screen.dart";
@@ -20,6 +22,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
       body: IndexedStack(
         index: _index,
@@ -39,18 +42,18 @@ class _AppShellState extends State<AppShell> {
         scale: 1.05,
         child: FloatingActionButton(
           onPressed: () => setState(() => _index = 4),
-          tooltip: "My order",
+          tooltip: tr(locale, "app.shell.myOrder"),
           shape: const CircleBorder(),
           backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.receipt_long_rounded, size: 18),
-              SizedBox(height: 1),
+              const Icon(Icons.receipt_long_rounded, size: 18),
+              const SizedBox(height: 1),
               Text(
-                "My order",
-                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700),
+                tr(locale, "app.shell.myOrder"),
+                style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -81,7 +84,7 @@ class _AppShellState extends State<AppShell> {
                   0,
                   Icons.storefront_outlined,
                   Icons.storefront,
-                  "Shop",
+                  tr(locale, "app.shell.shop"),
                 ),
               ),
               Expanded(
@@ -89,7 +92,7 @@ class _AppShellState extends State<AppShell> {
                   1,
                   Icons.grid_view_outlined,
                   Icons.grid_view_rounded,
-                  "Categories",
+                  tr(locale, "app.shell.categories"),
                 ),
               ),
               const SizedBox(width: 104),
@@ -98,7 +101,7 @@ class _AppShellState extends State<AppShell> {
                   2,
                   Icons.shopping_bag_outlined,
                   Icons.shopping_bag,
-                  "Cart",
+                  tr(locale, "app.shell.cart"),
                   cart: true,
                 ),
               ),
@@ -107,7 +110,7 @@ class _AppShellState extends State<AppShell> {
                   3,
                   Icons.person_outline,
                   Icons.person,
-                  "Profile",
+                  tr(locale, "app.shell.profile"),
                 ),
               ),
             ],

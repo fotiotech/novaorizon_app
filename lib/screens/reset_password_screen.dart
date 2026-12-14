@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "../services/auth_service.dart";
 
 /// Completes the password reset started by [ForgotPasswordScreen].
@@ -52,19 +54,20 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
-      appBar: AppBar(title: const Text("Choose a new password")),
+      appBar: AppBar(title: Text(tr(locale, "app.auth.newPasswordTitle"))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: _done
-                  ? _success(context)
+                  ? _success(context, locale)
                   : widget.token.trim().isEmpty
-                  ? _invalidToken(context)
-                  : _form(context, auth),
+                  ? _invalidToken(context, locale)
+                  : _form(context, auth, locale),
             ),
           ),
         ),
@@ -72,7 +75,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  Widget _invalidToken(BuildContext context) {
+  Widget _invalidToken(BuildContext context, String locale) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,40 +86,40 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          "This reset link is invalid",
+          tr(locale, "app.auth.invalidLinkTitle"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
-        const Text(
-          "Request a new password reset link from the sign-in screen.",
+        Text(
+          tr(locale, "app.auth.invalidLinkBody"),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text("Back to sign in"),
+          child: Text(tr(locale, "auth.backToSignIn")),
         ),
       ],
     );
   }
 
-  Widget _form(BuildContext context, AuthService auth) {
+  Widget _form(BuildContext context, AuthService auth, String locale) {
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            "Choose a new password",
+            tr(locale, "app.auth.newPasswordTitle"),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          const Text(
-            "Use at least 8 characters. You will be able to sign in with it straight away.",
+          Text(
+            tr(locale, "app.auth.newPasswordHint"),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 28),
@@ -126,7 +129,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             decoration: InputDecoration(
-              labelText: "New password",
+              labelText: tr(locale, "app.auth.newPassword"),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
@@ -139,9 +142,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             validator: (value) {
               final password = value ?? "";
-              if (password.isEmpty) return "Password is required";
+              if (password.isEmpty) return tr(locale, "auth.enterPassword");
               if (password.length < 8) {
-                return "Password must be at least 8 characters";
+                return tr(locale, "auth.passwordMin");
               }
               return null;
             },
@@ -153,12 +156,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.newPassword],
             onFieldSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              labelText: "Confirm new password",
-              prefixIcon: Icon(Icons.lock_outline),
+            decoration: InputDecoration(
+              labelText: tr(locale, "app.auth.confirmPassword"),
+              prefixIcon: const Icon(Icons.lock_outline),
             ),
             validator: (value) => value != _passwordController.text
-                ? "Passwords do not match"
+                ? tr(locale, "app.auth.passwordsDoNotMatch")
                 : null,
           ),
           if (auth.error != null) ...[
@@ -177,19 +180,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text("Update password"),
+                : Text(tr(locale, "app.auth.updatePassword")),
           ),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text("Cancel"),
+            child: Text(tr(locale, "common.cancel")),
           ),
         ],
       ),
     );
   }
 
-  Widget _success(BuildContext context) {
+  Widget _success(BuildContext context, String locale) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -200,18 +203,21 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          "Password updated",
+          tr(locale, "app.auth.passwordUpdatedTitle"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
-        const Text(
-          "You can now sign in to Novaorizon with your new password.",
+        Text(
+          tr(locale, "app.auth.passwordUpdatedBody"),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
-        FilledButton(onPressed: _leave, child: const Text("Back to sign in")),
+        FilledButton(
+          onPressed: _leave,
+          child: Text(tr(locale, "auth.backToSignIn")),
+        ),
       ],
     );
   }

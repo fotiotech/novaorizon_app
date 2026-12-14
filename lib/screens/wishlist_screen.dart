@@ -1,7 +1,9 @@
 import "package:material_ui/material_ui.dart";
 
 import "../cart_scope.dart";
+import "../i18n/i18n.dart";
 import "../services/api_client.dart";
+import "../services/app_settings.dart";
 import "product_detail_screen.dart";
 
 class WishlistScreen extends StatefulWidget {
@@ -48,6 +50,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
     }
   }
 
+  String get _locale => normalizeLocale(AppSettingsScope.of(context).language);
+
   Future<void> _remove(Map<String, dynamic> product) async {
     final id = product["_id"]?.toString() ?? "";
     if (id.isEmpty) return;
@@ -64,7 +68,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
         );
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Removed from your wishlist.")),
+        SnackBar(content: Text(tr(_locale, "app.wishlist.removed"))),
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -81,7 +85,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
       await CartScope.of(context).add(productId: id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Added to cart.")),
+        SnackBar(content: Text(tr(_locale, "app.wishlist.added"))),
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -92,20 +96,26 @@ class _WishlistScreenState extends State<WishlistScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Could not add to cart: $error")));
+      ).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(_locale, "app.wishlist.addFailed", vars: {"error": "$error"}),
+          ),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Wishlist")),
+      appBar: AppBar(title: Text(tr(_locale, "app.wishlist.title"))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? Center(child: Text(_error!))
           : _items.isEmpty
-          ? const Center(child: Text("Your wishlist is empty."))
+          ? Center(child: Text(tr(_locale, "app.wishlist.empty")))
           : RefreshIndicator(
               onRefresh: _load,
               child: GridView.builder(
@@ -149,6 +159,7 @@ class _WishlistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     final images = product["images"];
     final image = images is List && images.isNotEmpty
         ? images.first.toString()
@@ -203,7 +214,7 @@ class _WishlistCard extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: "Remove from wishlist",
+                tooltip: tr(locale, "app.wishlist.removeTooltip"),
                 visualDensity: VisualDensity.compact,
                 onPressed: onRemove,
                 icon: const Icon(Icons.favorite_rounded, size: 20),
@@ -212,7 +223,7 @@ class _WishlistCard extends StatelessWidget {
                 child: FilledButton.tonalIcon(
                   onPressed: onAddToCart,
                   icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
-                  label: const Text("Add", style: TextStyle(fontSize: 12)),
+                  label: Text(tr(locale, "app.wishlist.add"), style: const TextStyle(fontSize: 12)),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size(0, 34),

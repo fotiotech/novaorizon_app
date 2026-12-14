@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.onBack});
@@ -39,6 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -52,7 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      "Create account",
+                      tr(locale, "app.auth.createAccount"),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
@@ -63,9 +66,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
                       autofillHints: const [AutofillHints.name],
-                      decoration: const InputDecoration(
-                        labelText: "Full name",
-                        prefixIcon: Icon(Icons.person_outline),
+                      decoration: InputDecoration(
+                        labelText: tr(locale, "auth.fullName"),
+                        prefixIcon: const Icon(Icons.person_outline),
                       ),
                       validator: (value) {
                         final parts = (value ?? "")
@@ -74,7 +77,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             .where((part) => part.isNotEmpty)
                             .toList();
                         if (parts.length < 2) {
-                          return "Enter your first and last name";
+                          return tr(locale, "auth.enterName");
                         }
                         return null;
                       },
@@ -85,16 +88,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: "Email",
-                        prefixIcon: Icon(Icons.email_outlined),
+                      decoration: InputDecoration(
+                        labelText: tr(locale, "app.auth.email"),
+                        prefixIcon: const Icon(Icons.email_outlined),
                       ),
                       validator: (value) {
                         final email = value?.trim() ?? "";
-                        if (email.isEmpty) return "Email is required";
+                        if (email.isEmpty) return tr(locale, "auth.enterEmail");
                         if (!RegExp(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
                             .hasMatch(email)) {
-                          return "Enter a valid email";
+                          return tr(locale, "auth.enterEmail");
                         }
                         return null;
                       },
@@ -107,9 +110,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       autofillHints: const [AutofillHints.newPassword],
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: "Password",
-                        helperText:
-                            "8+ characters, with a letter, number and symbol",
+                        labelText: tr(locale, "auth.password"),
+                        helperText: tr(locale, "app.auth.passwordHelper"),
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _obscure = !_obscure),
@@ -123,16 +125,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       validator: (value) {
                         final password = value ?? "";
                         if (password.length < 8) {
-                          return "Use at least 8 characters";
+                          return tr(locale, "auth.passwordMin");
                         }
                         if (!RegExp(r"[A-Za-z]").hasMatch(password)) {
-                          return "Include at least one letter";
+                          return tr(locale, "auth.passwordLetter");
                         }
                         if (!RegExp(r"[0-9]").hasMatch(password)) {
-                          return "Include at least one number";
+                          return tr(locale, "auth.passwordNumber");
                         }
                         if (!RegExp(r"[^A-Za-z0-9]").hasMatch(password)) {
-                          return "Include at least one symbol";
+                          return tr(locale, "auth.passwordSpecial");
                         }
                         return null;
                       },
@@ -155,12 +157,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               width: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text("Create account"),
+                          : Text(tr(locale, "app.auth.createAccount")),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: auth.busy ? null : widget.onBack,
-                      child: const Text("Back to sign in"),
+                      child: Text(tr(locale, "auth.backToSignIn")),
                     ),
                   ],
                 ),

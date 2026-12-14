@@ -6,7 +6,9 @@ import "package:material_ui/material_ui.dart";
 import "../auth_scope.dart";
 import "../cart_scope.dart";
 import "../config.dart";
+import "../i18n/i18n.dart";
 import "../services/api_client.dart";
+import "../services/app_settings.dart";
 import "checkout_screen.dart";
 import "store_profile_screen.dart";
 
@@ -50,11 +52,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _carrierName;
   String? _deliveryTime;
   String? _shippingAddressLabel;
+  String _locale = "en";
+  bool _loadStarted = false;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _locale = normalizeLocale(AppSettingsScope.of(context).language);
+    if (!_loadStarted) {
+      _loadStarted = true;
+      _load();
+    }
   }
 
   @override
@@ -72,10 +80,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     try {
       final path = "/api/catalog/products/${widget.productId}";
       final storeId = widget.storeId;
+      final query = <String, String>{'locale': _locale};
+      if (storeId != null && storeId.isNotEmpty) {
+        query['storeId'] = storeId;
+      }
       final raw = await _api.get(
-        storeId == null || storeId.isEmpty
-            ? path
-            : "$path?storeId=${Uri.encodeQueryComponent(storeId)}",
+        "$path?${Uri(queryParameters: query).query}",
       );
       if (!mounted) return;
       setState(() {
@@ -229,7 +239,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _loadRelated() async {
     try {
       final raw = await _api.get(
-        "/api/catalog/products/${widget.productId}/related?limit=8",
+        "/api/catalog/products/${widget.productId}/related?limit=8&locale=$_locale",
       );
       if (!mounted) return;
       setState(() {

@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../cart_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "../services/cart_service.dart";
 import "checkout_screen.dart";
 
@@ -10,8 +12,9 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = CartScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
-      appBar: AppBar(title: const Text("Cart")),
+      appBar: AppBar(title: Text(tr(locale, "app.cart.title"))),
       body: RefreshIndicator(
         onRefresh: cart.refresh,
         child: cart.loading && cart.items.isEmpty
@@ -19,11 +22,11 @@ class CartScreen extends StatelessWidget {
             : cart.items.isEmpty
             ? ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 140),
-                  Icon(Icons.shopping_bag_outlined, size: 64),
-                  SizedBox(height: 12),
-                  Center(child: Text("Your cart is empty")),
+                children: [
+                  const SizedBox(height: 140),
+                  const Icon(Icons.shopping_bag_outlined, size: 64),
+                  const SizedBox(height: 12),
+                  Center(child: Text(tr(locale, "app.cart.empty"))),
                 ],
               )
             : ListView(
@@ -41,19 +44,19 @@ class CartScreen extends StatelessWidget {
                       child: Text(cart.error!),
                     ),
                   for (final item in cart.items)
-                    _CartTile(item: item, cart: cart),
+                    _CartTile(item: item, cart: cart, locale: locale),
                   const SizedBox(height: 20),
-                  _totals(context, cart),
+                  _totals(context, cart, locale),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const CheckoutScreen()),
                     ),
-                    child: const Text("Checkout"),
+                    child: Text(tr(locale, "app.cart.checkout")),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    "Choose cash on delivery or mobile money at checkout.",
+                    tr(locale, "app.cart.paymentNote"),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -63,18 +66,18 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _totals(BuildContext context, CartService cart) {
+  Widget _totals(BuildContext context, CartService cart, String locale) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
         child: Column(
           children: [
-            _line("Subtotal", _price(cart.subtotal)),
+            _line(tr(locale, "app.cart.subtotal"), _price(cart.subtotal)),
             if (cart.discount > 0)
-              _line("Discount", "-${_price(cart.discount)}"),
-            if (cart.shipping > 0) _line("Shipping", _price(cart.shipping)),
+              _line(tr(locale, "app.cart.discount"), "-${_price(cart.discount)}"),
+            if (cart.shipping > 0) _line(tr(locale, "app.cart.shipping"), _price(cart.shipping)),
             const Divider(),
-            _line("Total", _price(cart.total), bold: true),
+            _line(tr(locale, "app.cart.total"), _price(cart.total), bold: true),
           ],
         ),
       ),
@@ -98,10 +101,11 @@ class CartScreen extends StatelessWidget {
 }
 
 class _CartTile extends StatelessWidget {
-  const _CartTile({required this.item, required this.cart});
+  const _CartTile({required this.item, required this.cart, required this.locale});
 
   final CartLine item;
   final CartService cart;
+  final String locale;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +169,7 @@ class _CartTile extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              "Sold by ${item.storeName}",
+                              tr(locale, "app.cart.soldBy", vars: {"store": item.storeName}),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall,

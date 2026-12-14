@@ -505,21 +505,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            const _ProfileSectionHeading("Account"),
+            _ProfileSectionHeading(tr(locale, "app.section.account")),
             const SizedBox(height: 8),
             _ProfileActionCard(
               children: [
                 _ProfileActionRow(
                   icon: Icons.person_outline_rounded,
-                  title: "Edit profile",
-                  subtitle: "Name, photo and contact details",
+                  title: tr(locale, "app.editProfile"),
+                  subtitle: tr(locale, "app.editProfileHint"),
                   onTap: () =>
                       _openEditor({..._profile, "name": name, "email": email}),
                 ),
                 _ProfileActionRow(
                   icon: Icons.lock_outline_rounded,
-                  title: "Change password",
-                  subtitle: "Update the password used to sign in",
+                  title: tr(locale, "profile.changePassword"),
+                  subtitle: tr(locale, "profile.changePasswordHint"),
                   onTap: _openChangePassword,
                 ),
                 _ProfileActionRow(
@@ -530,29 +530,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 _ProfileActionRow(
                   icon: Icons.tune_rounded,
-                  title: "Language, currency & theme",
+                  title: tr(locale, "app.languageTheme"),
                   subtitle:
                       "${(preferences["language"] ?? "en").toString().toUpperCase()} · ${preferences["currency"] ?? "XAF"} · ${preferences["theme"] ?? "system"}",
                   onTap: () => _openPreferences(preferences),
                 ),
                 _ProfileActionRow(
                   icon: Icons.notifications_none_rounded,
-                  title: "Notifications & permissions",
-                  subtitle: "Order updates, marketing and wishlist alerts",
+                  title: tr(locale, "app.notificationsPermissions"),
+                  subtitle: tr(locale, "app.notificationsPermissionsHint"),
                   onTap: () => _openNotifications(preferences),
                   isLast: true,
                 ),
               ],
             ),
             const SizedBox(height: 18),
-            const _ProfileSectionHeading("Shopping"),
+            _ProfileSectionHeading(tr(locale, "app.section.shopping")),
             const SizedBox(height: 8),
             _ProfileActionCard(
               children: [
                 _ProfileActionRow(
                   icon: Icons.receipt_long_outlined,
-                  title: "My orders",
-                  subtitle: "Track and review your purchases",
+                  title: tr(locale, "app.myOrders"),
+                  subtitle: tr(locale, "app.myOrdersHint"),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => MyOrdersScreen(
@@ -563,25 +563,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 _ProfileActionRow(
                   icon: Icons.location_on_outlined,
-                  title: "Addresses",
+                  title: tr(locale, "app.addresses"),
                   subtitle: _addresses.isEmpty
-                      ? "Manage your delivery addresses"
+                      ? tr(locale, "app.addressesHint")
                       : "${_addresses.length} saved ${_addresses.length == 1 ? "address" : "addresses"}",
                   onTap: () => _openRecords("My addresses", "/api/addresses"),
                 ),
                 _ProfileActionRow(
                   icon: Icons.credit_card_outlined,
-                  title: "Payment methods",
+                  title: tr(locale, "app.paymentMethods"),
                   subtitle: _paymentMethods.isEmpty
-                      ? "Manage your preferred payment methods"
+                      ? tr(locale, "app.paymentMethodsHint")
                       : "${_paymentMethods.length} saved ${_paymentMethods.length == 1 ? "method" : "methods"}",
                   onTap: () =>
                       _openRecords("Payment methods", "/api/payment-methods"),
                 ),
                 _ProfileActionRow(
                   icon: Icons.favorite_border_rounded,
-                  title: "Wishlist",
-                  subtitle: "Your saved products",
+                  title: tr(locale, "app.wishlist"),
+                  subtitle: tr(locale, "app.wishlistHint"),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => WishlistScreen(api: auth.api),
@@ -590,8 +590,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 _ProfileActionRow(
                   icon: Icons.star_border_rounded,
-                  title: "My reviews",
-                  subtitle: "Reviews you have shared",
+                  title: tr(locale, "app.myReviews"),
+                  subtitle: tr(locale, "app.myReviewsHint"),
                   onTap: () =>
                       _openRecords("My reviews", "/api/reviews/mine?limit=20"),
                   isLast: true,
@@ -599,49 +599,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            const _ProfileSectionHeading("Recent orders"),
+            _ProfileSectionHeading(tr(locale, "app.section.recentOrders")),
             const SizedBox(height: 8),
             _MyOrders(api: auth.api),
             const SizedBox(height: 18),
-            const _ProfileSectionHeading("Help & support"),
+            _ProfileSectionHeading(tr(locale, "app.section.helpSupport")),
             const SizedBox(height: 8),
             _ProfileActionCard(
               children: [
                 _ProfileActionRow(
                   icon: Icons.support_agent_outlined,
-                  title: "Contact support",
-                  subtitle: "Questions about an order or your account",
+                  title: tr(locale, "app.contactSupport"),
+                  subtitle: tr(locale, "app.contactSupportHint"),
                   onTap: () => _openWeb("/contact"),
                 ),
                 _ProfileActionRow(
                   icon: Icons.assignment_return_outlined,
-                  title: "Returns & refunds",
-                  subtitle: "Policy and how to request a return",
+                  title: tr(locale, "app.returnsRefunds"),
+                  subtitle: tr(locale, "app.returnsRefundsHint"),
                   onTap: () => _openWeb("/returns-refunds"),
                 ),
                 _ProfileActionRow(
                   icon: Icons.privacy_tip_outlined,
-                  title: "Privacy policy",
-                  subtitle: "How Novaorizon handles your data",
+                  title: tr(locale, "app.privacyPolicy"),
+                  subtitle: tr(locale, "app.privacyPolicyHint"),
                   onTap: () => _openWeb("/privacy"),
                 ),
                 _ProfileActionRow(
                   icon: Icons.gavel_outlined,
-                  title: "Terms of service",
-                  subtitle: "The rules for using Novaorizon",
+                  title: tr(locale, "app.termsOfService"),
+                  subtitle: tr(locale, "app.termsOfServiceHint"),
                   onTap: () => _openWeb("/terms"),
                 ),
               ],
             ),
             const SizedBox(height: 18),
-            const _ProfileSectionHeading("Account removal"),
+            _ProfileSectionHeading(tr(locale, "app.section.accountRemoval")),
             const SizedBox(height: 8),
             _ProfileActionCard(
               children: [
                 _ProfileActionRow(
                   icon: Icons.delete_forever_outlined,
-                  title: "Delete account",
-                  subtitle: "Permanently close your Novaorizon account",
+                  title: tr(locale, "app.deleteAccount"),
+                  subtitle: tr(locale, "app.deleteAccountHint"),
                   onTap: _confirmDeleteAccount,
                   danger: true,
                   isLast: true,
@@ -663,7 +663,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               onPressed: auth.busy ? null : auth.logout,
               icon: const Icon(Icons.logout_rounded),
-              label: const Text("Sign out"),
+              label: Text(tr(locale, "common.signOut")),
             ),
           ],
         ),
@@ -1842,10 +1842,6 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
   static const _languages = <String, String>{
     "en": "English",
     "fr": "Français",
-    "es": "Español",
-    "ar": "العربية",
-    "pt": "Português",
-    "sw": "Kiswahili",
   };
   static const _currencies = ["XAF", "USD", "EUR", "GBP", "NGN", "GHS", "KES"];
   static const _themes = ["light", "dark", "system"];
@@ -1889,13 +1885,15 @@ class _PreferencesSheetState extends State<_PreferencesSheet> {
 
   @override
   Widget build(BuildContext context) => _ProfileSheetFrame(
-    title: "Language, currency & theme",
+    title: tr(normalizeLocale(_language), "app.languageTheme"),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<String>(
           initialValue: _language,
-          decoration: const InputDecoration(labelText: "Language"),
+          decoration: InputDecoration(
+            labelText: tr(normalizeLocale(_language), "profile.language"),
+          ),
           items: _languages.entries
               .map(
                 (entry) => DropdownMenuItem(

@@ -1,6 +1,8 @@
 import "package:material_ui/material_ui.dart";
 
 import "../auth_scope.dart";
+import "../i18n/i18n.dart";
+import "../services/app_settings.dart";
 import "../services/auth_service.dart";
 
 /// Requests a password-reset email (`POST /api/auth/forgot-password`).
@@ -42,15 +44,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
+    final locale = normalizeLocale(AppSettingsScope.of(context).language);
     return Scaffold(
-      appBar: AppBar(title: const Text("Reset password")),
+      appBar: AppBar(title: Text(tr(locale, "auth.resetPassword"))),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: _sent ? _success(context) : _form(context, auth),
+              child: _sent
+                  ? _success(context, locale)
+                  : _form(context, auth, locale),
             ),
           ),
         ),
@@ -58,7 +63,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
-  Widget _form(BuildContext context, AuthService auth) {
+  Widget _form(BuildContext context, AuthService auth, String locale) {
     return Form(
       key: _formKey,
       child: Column(
@@ -67,14 +72,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const Icon(Icons.lock_reset_rounded, size: 56),
           const SizedBox(height: 16),
           Text(
-            "Forgot your password?",
+            tr(locale, "app.auth.forgotTitle"),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           Text(
-            "Enter the email address for your Novaorizon account and we will send you a link to choose a new password.",
+            tr(locale, "app.auth.forgotBody"),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -85,15 +90,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.email],
             onFieldSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              labelText: "Email",
-              prefixIcon: Icon(Icons.email_outlined),
+            decoration: InputDecoration(
+              labelText: tr(locale, "app.auth.email"),
+              prefixIcon: const Icon(Icons.email_outlined),
             ),
             validator: (value) {
               final email = value?.trim() ?? "";
-              if (email.isEmpty) return "Email is required";
+              if (email.isEmpty) return tr(locale, "auth.enterEmail");
               if (!RegExp(r"^[^\s@]+@[^\s@]+\.[^\s@]+$").hasMatch(email)) {
-                return "Enter a valid email";
+                return tr(locale, "auth.enterEmail");
               }
               return null;
             },
@@ -114,19 +119,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text("Send reset link"),
+                : Text(tr(locale, "auth.sendResetLink")),
           ),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text("Back to sign in"),
+            child: Text(tr(locale, "auth.backToSignIn")),
           ),
         ],
       ),
     );
   }
 
-  Widget _success(BuildContext context) {
+  Widget _success(BuildContext context, String locale) {
     final email = _emailController.text.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,33 +143,33 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          "Check your email",
+          tr(locale, "app.auth.checkEmail"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         Text(
-          "If an account exists for $email, we sent a link to reset your password. "
-          "Open the link on this phone to choose a new password.",
+          "${tr(locale, "app.auth.sentBody", vars: {"email": email})} "
+          "${tr(locale, "app.auth.sentBodyHint")}",
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
         Text(
-          "The link expires in 1 hour. Check your spam folder if you do not see it.",
+          tr(locale, "app.auth.expiryNote"),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 28),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text("Back to sign in"),
+          child: Text(tr(locale, "auth.backToSignIn")),
         ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => setState(() => _sent = false),
-          child: const Text("Use a different email"),
+          child: Text(tr(locale, "app.auth.useDifferentEmail")),
         ),
       ],
     );
